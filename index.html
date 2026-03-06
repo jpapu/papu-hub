@@ -80,15 +80,15 @@
     .file-item:hover { background: #f0f2f5; }
     .file-item.active { background: #eef0fd; color: #4361ee; font-weight: 600; }
     .file-item .file-icon { font-size: 14px; }
-    .notes-main { flex: 1; min-width: 0; }
-    .notes-header { background: white; border-radius: 12px 12px 0 0; padding: 16px 24px; border-bottom: 1px solid #f0f2f5; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
-    .notes-header h2 { font-size: 16px; font-weight: 700; }
-    .notes-header-right { display: flex; align-items: center; gap: 8px; }
-    .notes-body { background: white; border-radius: 0 0 12px 12px; padding: 32px; min-height: 500px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+    .notes-main { flex: 1; min-width: 0; overflow: hidden; }
+    .notes-header { background: white; border-radius: 12px 12px 0 0; padding: 16px 24px; border-bottom: 1px solid #f0f2f5; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 1px 4px rgba(0,0,0,0.08); flex-wrap: wrap; gap: 8px; }
+    .notes-header h2 { font-size: 16px; font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .notes-header-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .notes-body { background: white; border-radius: 0 0 12px 12px; padding: 32px; min-height: 500px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); overflow-x: hidden; }
     .notes-placeholder { display: flex; align-items: center; justify-content: center; height: 400px; color: #aaa; font-size: 15px; }
 
     /* Markdown styles */
-    .md-content { line-height: 1.7; color: #2d2d2d; max-width: 800px; }
+    .md-content { line-height: 1.7; color: #2d2d2d; max-width: 100%; word-wrap: break-word; overflow-wrap: break-word; }
     .md-content h1 { font-size: 26px; font-weight: 700; margin: 0 0 16px; color: #1a1a2e; border-bottom: 2px solid #f0f2f5; padding-bottom: 10px; }
     .md-content h2 { font-size: 20px; font-weight: 700; margin: 28px 0 12px; color: #1a1a2e; }
     .md-content h3 { font-size: 16px; font-weight: 700; margin: 20px 0 8px; color: #333; }
@@ -495,7 +495,8 @@ async function loadFile(file) {
   try {
     const res = await fetch(`${API}/repos/${REPO_BRAIN}/contents/${file.path}`, { headers: { Authorization: `token ${PAT}` } });
     const data = await res.json();
-    const content = atob(data.content.replace(/\n/g,''));
+    const bytes = Uint8Array.from(atob(data.content.replace(/\n/g,'')), c => c.charCodeAt(0));
+    const content = new TextDecoder('utf-8').decode(bytes);
     const html = marked.parse(content);
     document.getElementById('notes-content').innerHTML = `<div class="md-content">${html}</div>`;
 
