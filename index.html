@@ -112,6 +112,33 @@
     .edit-link:hover { text-decoration: underline; }
     .last-updated { font-size: 12px; color: #aaa; }
 
+    /* Editor */
+    #notes-editor { display: none; flex-direction: column; height: 100%; }
+    #editor-textarea {
+      width: 100%; flex: 1; min-height: 500px;
+      font-family: 'SFMono-Regular', 'Consolas', monospace;
+      font-size: 13px; line-height: 1.6;
+      padding: 24px; border: none; outline: none; resize: vertical;
+      background: #fafafa; color: #1a1a2e;
+      border-radius: 0 0 12px 12px;
+    }
+    #editor-textarea:focus { background: white; }
+    .editor-toolbar {
+      display: flex; align-items: center; gap: 8px;
+      padding: 10px 24px; background: #f8f9ff;
+      border-top: 1px solid #e8eaff;
+      border-bottom-left-radius: 12px; border-bottom-right-radius: 12px;
+    }
+    .editor-toolbar input {
+      flex: 1; padding: 7px 12px; border: 2px solid #e0e0e0;
+      border-radius: 8px; font-size: 13px;
+      max-width: 340px;
+    }
+    .editor-toolbar input:focus { outline: none; border-color: #4361ee; }
+    .btn-success { background: #2dc653; color: white; }
+    .btn-success:hover { background: #28b548; }
+    .save-status { font-size: 12px; color: #aaa; margin-left: 4px; }
+
     /* ── COMING SOON ── */
     #email-section, #docs-section { display: none; }
     .coming-soon { background: white; border-radius: 12px; padding: 60px 40px; text-align: center; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
@@ -187,11 +214,22 @@
             <h2 id="notes-title">Select a file</h2>
             <div class="notes-header-right">
               <span class="last-updated" id="notes-meta"></span>
-              <a id="edit-link" class="edit-link" href="#" target="_blank">✏️ Edit on GitHub</a>
+              <button class="btn btn-ghost btn-sm" id="edit-btn" onclick="enterEditMode()" style="display:none">✏️ Edit</button>
+              <button class="btn btn-ghost btn-sm" id="preview-btn" onclick="enterPreviewMode()" style="display:none">👁 Preview</button>
             </div>
           </div>
-          <div class="notes-body">
+          <div class="notes-body" id="notes-body">
             <div id="notes-content" class="notes-placeholder">← Choose a file to read</div>
+            <div id="notes-editor">
+              <textarea id="editor-textarea" placeholder="Markdown here..."></textarea>
+              <div class="editor-toolbar">
+                <span style="font-size:13px;font-weight:600;color:#555">Commit message:</span>
+                <input type="text" id="commit-msg" placeholder="e.g. Updated memory — added context about X">
+                <button class="btn btn-success btn-sm" onclick="saveFile()">💾 Save</button>
+                <button class="btn btn-ghost btn-sm" onclick="cancelEdit()">Cancel</button>
+                <span class="save-status" id="save-status"></span>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -483,35 +521,117 @@ function makeFileItem(file) {
 }
 
 async function loadFile(file) {
-  // Deselect all
   document.querySelectorAll('.file-item').forEach(el => el.classList.remove('active'));
-  const id = `file-${btoa(file.path)}`;
-  document.getElementById(id)?.classList.add('active');
+  document.getElementById(`file-${btoa(file.path)}`)?.classList.add('active');
+
+  // Reset editor state
+  cancelEdit();
+  currentFile = file;
+  currentFileSha = null;
+  currentRawContent = '';
 
   setLoading(true);
-  document.getElementById('notes-title').textContent = file.path;
+  document.getElementById('notes-title').textContent = file.path.split('/').pop().replace('.md','');
   document.getElementById('notes-content').innerHTML = '<div class="notes-placeholder">Loading...</div>';
+  document.getElementById('edit-btn').style.display = 'none';
+  document.getElementById('preview-btn').style.display = 'none';
 
   try {
     const res = await fetch(`${API}/repos/${REPO_BRAIN}/contents/${file.path}`, { headers: { Authorization: `token ${PAT}` } });
     const data = await res.json();
     const bytes = Uint8Array.from(atob(data.content.replace(/\n/g,'')), c => c.charCodeAt(0));
     const content = new TextDecoder('utf-8').decode(bytes);
-    const html = marked.parse(content);
-    document.getElementById('notes-content').innerHTML = `<div class="md-content">${html}</div>`;
 
-    // Update meta + edit link
+    currentRawContent = content;
+    currentFileSha = data.sha;
+
+    document.getElementById('notes-content').innerHTML = `<div class="md-content">${marked.parse(content)}</div>`;
+    document.getElementById('edit-btn').style.display = 'inline-flex';
+
     const commitRes = await fetch(`${API}/repos/${REPO_BRAIN}/commits?path=${file.path}&per_page=1`, { headers: { Authorization: `token ${PAT}` } });
     const commits = await commitRes.json();
     if (commits.length) {
       const d = new Date(commits[0].commit.author.date);
       document.getElementById('notes-meta').textContent = `Updated ${d.toLocaleDateString()}`;
     }
-    document.getElementById('edit-link').href = `https://github.com/${REPO_BRAIN}/edit/main/${file.path}`;
   } catch {
     document.getElementById('notes-content').innerHTML = '<div class="notes-placeholder">Error loading file.</div>';
   }
   setLoading(false);
+}
+
+// ── EDITOR ──
+let currentFile = null;
+let currentFileSha = null;
+let currentRawContent = '';
+
+function enterEditMode() {
+  document.getElementById('notes-content').style.display = 'none';
+  document.getElementById('notes-editor').style.display = 'flex';
+  document.getElementById('editor-textarea').value = currentRawContent;
+  document.getElementById('edit-btn').style.display = 'none';
+  document.getElementById('preview-btn').style.display = 'inline-flex';
+  document.getElementById('commit-msg').value = `Updated ${currentFile.path.split('/').pop()} via Papu Hub`;
+  document.getElementById('save-status').textContent = '';
+  document.getElementById('editor-textarea').focus();
+}
+
+function enterPreviewMode() {
+  const raw = document.getElementById('editor-textarea').value;
+  document.getElementById('notes-content').innerHTML = `<div class="md-content">${marked.parse(raw)}</div>`;
+  document.getElementById('notes-content').style.display = 'block';
+  document.getElementById('notes-editor').style.display = 'none';
+  document.getElementById('edit-btn').style.display = 'inline-flex';
+  document.getElementById('preview-btn').style.display = 'none';
+}
+
+function cancelEdit() {
+  document.getElementById('notes-editor').style.display = 'none';
+  document.getElementById('notes-content').style.display = 'block';
+  document.getElementById('edit-btn').style.display = 'inline-flex';
+  document.getElementById('preview-btn').style.display = 'none';
+}
+
+async function saveFile() {
+  const newContent = document.getElementById('editor-textarea').value;
+  const msg = document.getElementById('commit-msg').value.trim() || `Updated ${currentFile.path} via Papu Hub`;
+  const statusEl = document.getElementById('save-status');
+
+  statusEl.textContent = 'Saving...';
+  statusEl.style.color = '#aaa';
+
+  // Encode content to base64 (UTF-8 safe)
+  const encoded = btoa(unescape(encodeURIComponent(newContent)));
+
+  try {
+    const res = await fetch(`${API}/repos/${REPO_BRAIN}/contents/${currentFile.path}`, {
+      method: 'PUT',
+      headers: { Authorization: `token ${PAT}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: msg, content: encoded, sha: currentFileSha })
+    });
+
+    if (!res.ok) throw new Error(await res.text());
+    const data = await res.json();
+
+    // Update local state
+    currentRawContent = newContent;
+    currentFileSha = data.content.sha;
+
+    // Re-render preview
+    document.getElementById('notes-content').innerHTML = `<div class="md-content">${marked.parse(newContent)}</div>`;
+    document.getElementById('notes-meta').textContent = `Updated just now`;
+
+    statusEl.textContent = '✓ Saved!';
+    statusEl.style.color = '#2dc653';
+    setTimeout(() => {
+      statusEl.textContent = '';
+      cancelEdit();
+    }, 1500);
+  } catch(e) {
+    statusEl.textContent = '✗ Save failed';
+    statusEl.style.color = '#e63946';
+    console.error(e);
+  }
 }
 
 // ── HELPERS ──
