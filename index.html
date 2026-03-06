@@ -7,182 +7,61 @@
   <link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.css" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/ical.js@1.5.0/build/ical.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked@9.1.6/marked.min.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #f0f2f5; color: #1a1a2e; min-height: 100vh; }
 
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      background: #f0f2f5;
-      color: #1a1a2e;
-      min-height: 100vh;
-    }
-
-    /* ── AUTH SCREEN ── */
-    #auth-screen {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      min-height: 100vh;
-      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
-    }
-    .auth-card {
-      background: white;
-      border-radius: 16px;
-      padding: 40px;
-      width: 420px;
-      max-width: 90vw;
-      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
-      text-align: center;
-    }
+    /* ── AUTH ── */
+    #auth-screen { display: flex; align-items: center; justify-content: center; min-height: 100vh; background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%); }
+    .auth-card { background: white; border-radius: 16px; padding: 40px; width: 420px; max-width: 90vw; box-shadow: 0 20px 60px rgba(0,0,0,0.3); text-align: center; }
     .auth-card .logo { font-size: 48px; margin-bottom: 12px; }
-    .auth-card h1 { font-size: 24px; font-weight: 700; margin-bottom: 6px; color: #1a1a2e; }
+    .auth-card h1 { font-size: 24px; font-weight: 700; margin-bottom: 6px; }
     .auth-card p { color: #666; margin-bottom: 28px; font-size: 14px; }
-    .auth-card input {
-      width: 100%;
-      padding: 12px 16px;
-      border: 2px solid #e0e0e0;
-      border-radius: 8px;
-      font-size: 14px;
-      font-family: monospace;
-      margin-bottom: 12px;
-      transition: border-color 0.2s;
-    }
+    .auth-card input { width: 100%; padding: 12px 16px; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 14px; font-family: monospace; margin-bottom: 12px; transition: border-color 0.2s; }
     .auth-card input:focus { outline: none; border-color: #4361ee; }
-    .auth-card button {
-      width: 100%;
-      padding: 12px;
-      background: #4361ee;
-      color: white;
-      border: none;
-      border-radius: 8px;
-      font-size: 15px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: background 0.2s;
-    }
+    .auth-card button { width: 100%; padding: 12px; background: #4361ee; color: white; border: none; border-radius: 8px; font-size: 15px; font-weight: 600; cursor: pointer; }
     .auth-card button:hover { background: #3451d1; }
     .auth-error { color: #e63946; font-size: 13px; margin-top: 10px; display: none; }
 
-    /* ── MAIN APP ── */
+    /* ── APP SHELL ── */
     #app { display: none; min-height: 100vh; }
-
-    .topbar {
-      background: #1a1a2e;
-      color: white;
-      padding: 0 24px;
-      height: 58px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      position: sticky;
-      top: 0;
-      z-index: 100;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
-    }
+    .topbar { background: #1a1a2e; color: white; padding: 0 24px; height: 58px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 8px rgba(0,0,0,0.2); }
     .topbar-left { display: flex; align-items: center; gap: 12px; }
-    .topbar-logo { font-size: 22px; }
     .topbar h1 { font-size: 18px; font-weight: 700; }
     .topbar-right { display: flex; align-items: center; gap: 12px; }
-
-    .tab-bar {
-      background: #16213e;
-      display: flex;
-      gap: 4px;
-      padding: 0 24px;
-      border-bottom: 1px solid #0f3460;
-    }
-    .tab {
-      padding: 12px 20px;
-      color: #8892b0;
-      cursor: pointer;
-      font-size: 14px;
-      font-weight: 500;
-      border-bottom: 3px solid transparent;
-      transition: all 0.2s;
-    }
+    .tab-bar { background: #16213e; display: flex; gap: 4px; padding: 0 24px; border-bottom: 1px solid #0f3460; }
+    .tab { padding: 12px 20px; color: #8892b0; cursor: pointer; font-size: 14px; font-weight: 500; border-bottom: 3px solid transparent; transition: all 0.2s; }
     .tab:hover { color: #ccd6f6; }
     .tab.active { color: white; border-bottom-color: #4361ee; }
-    .tab .tab-icon { margin-right: 6px; }
-
     .main-content { padding: 24px; max-width: 1400px; margin: 0 auto; }
-
-    /* ── COMMIT PICKER ── */
-    .controls-bar {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      margin-bottom: 20px;
-      flex-wrap: wrap;
-    }
-    .controls-bar label { font-size: 13px; font-weight: 600; color: #555; white-space: nowrap; }
-    .controls-bar select {
-      padding: 8px 12px;
-      border: 2px solid #e0e0e0;
-      border-radius: 8px;
-      font-size: 13px;
-      background: white;
-      cursor: pointer;
-      flex: 1;
-      min-width: 200px;
-    }
-    .controls-bar select:focus { outline: none; border-color: #4361ee; }
-    .btn {
-      padding: 8px 16px;
-      border: none;
-      border-radius: 8px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.2s;
-    }
+    .status-chip { background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); border-radius: 20px; padding: 4px 12px; font-size: 12px; color: #ccd6f6; }
+    .logout-btn { background: transparent; border: 1px solid rgba(255,255,255,0.3); color: #8892b0; border-radius: 6px; padding: 5px 12px; font-size: 12px; cursor: pointer; }
+    .logout-btn:hover { color: white; border-color: white; }
+    .loading-bar { background: #4361ee; height: 3px; position: fixed; top: 0; left: 0; width: 0; transition: width 0.3s; z-index: 999; }
+    .btn { padding: 8px 16px; border: none; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
     .btn-primary { background: #4361ee; color: white; }
     .btn-primary:hover { background: #3451d1; }
     .btn-ghost { background: white; color: #555; border: 2px solid #e0e0e0; }
     .btn-ghost:hover { border-color: #4361ee; color: #4361ee; }
-    .btn-danger { background: #e63946; color: white; }
     .btn-sm { padding: 6px 12px; font-size: 12px; }
 
-    /* ── CALENDAR SECTION ── */
+    /* ── CALENDAR ── */
     #calendar-section { display: block; }
-
+    .controls-bar { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; }
+    .controls-bar label { font-size: 13px; font-weight: 600; color: #555; white-space: nowrap; }
+    .controls-bar select { padding: 8px 12px; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 13px; background: white; cursor: pointer; flex: 1; min-width: 200px; }
+    .controls-bar select:focus { outline: none; border-color: #4361ee; }
     .calendar-layout { display: flex; gap: 20px; }
-
-    .cal-sidebar {
-      width: 200px;
-      flex-shrink: 0;
-    }
-    .cal-sidebar h3 {
-      font-size: 11px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 1px;
-      color: #888;
-      margin-bottom: 10px;
-    }
-    .cal-toggle {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 7px 10px;
-      border-radius: 8px;
-      cursor: pointer;
-      margin-bottom: 3px;
-      transition: background 0.15s;
-      user-select: none;
-    }
+    .cal-sidebar { width: 200px; flex-shrink: 0; }
+    .cal-sidebar h3 { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #888; margin-bottom: 10px; }
+    .cal-toggle { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 8px; cursor: pointer; margin-bottom: 3px; transition: background 0.15s; user-select: none; }
     .cal-toggle:hover { background: rgba(0,0,0,0.05); }
-    .cal-dot {
-      width: 12px;
-      height: 12px;
-      border-radius: 50%;
-      flex-shrink: 0;
-    }
+    .cal-dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
     .cal-name { font-size: 13px; font-weight: 500; flex: 1; }
     .cal-toggle.muted .cal-name { color: #aaa; text-decoration: line-through; }
     .cal-toggle.muted .cal-dot { opacity: 0.3; }
-
     .cal-main { flex: 1; min-width: 0; }
-
     .fc { background: white; border-radius: 12px; padding: 16px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
     .fc .fc-toolbar-title { font-size: 18px !important; font-weight: 700 !important; }
     .fc .fc-button { background: #4361ee !important; border-color: #4361ee !important; }
@@ -190,60 +69,63 @@
     .fc .fc-button-primary:not(:disabled).fc-button-active { background: #3451d1 !important; }
     .fc-event { border-radius: 4px !important; font-size: 12px !important; }
 
+    /* ── NOTES ── */
+    #notes-section { display: none; }
+    .notes-layout { display: flex; gap: 20px; min-height: 70vh; }
+    .notes-sidebar { width: 240px; flex-shrink: 0; background: white; border-radius: 12px; padding: 16px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+    .notes-sidebar h3 { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #888; margin-bottom: 12px; }
+    .file-group { margin-bottom: 16px; }
+    .file-group-title { font-size: 11px; font-weight: 700; color: #bbb; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; padding-left: 4px; }
+    .file-item { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 8px; cursor: pointer; font-size: 13px; color: #444; transition: all 0.15s; }
+    .file-item:hover { background: #f0f2f5; }
+    .file-item.active { background: #eef0fd; color: #4361ee; font-weight: 600; }
+    .file-item .file-icon { font-size: 14px; }
+    .notes-main { flex: 1; min-width: 0; }
+    .notes-header { background: white; border-radius: 12px 12px 0 0; padding: 16px 24px; border-bottom: 1px solid #f0f2f5; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+    .notes-header h2 { font-size: 16px; font-weight: 700; }
+    .notes-header-right { display: flex; align-items: center; gap: 8px; }
+    .notes-body { background: white; border-radius: 0 0 12px 12px; padding: 32px; min-height: 500px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+    .notes-placeholder { display: flex; align-items: center; justify-content: center; height: 400px; color: #aaa; font-size: 15px; }
+
+    /* Markdown styles */
+    .md-content { line-height: 1.7; color: #2d2d2d; max-width: 800px; }
+    .md-content h1 { font-size: 26px; font-weight: 700; margin: 0 0 16px; color: #1a1a2e; border-bottom: 2px solid #f0f2f5; padding-bottom: 10px; }
+    .md-content h2 { font-size: 20px; font-weight: 700; margin: 28px 0 12px; color: #1a1a2e; }
+    .md-content h3 { font-size: 16px; font-weight: 700; margin: 20px 0 8px; color: #333; }
+    .md-content p { margin: 0 0 14px; }
+    .md-content ul, .md-content ol { margin: 0 0 14px 20px; }
+    .md-content li { margin-bottom: 4px; }
+    .md-content code { background: #f5f5f5; border-radius: 4px; padding: 2px 6px; font-size: 13px; font-family: monospace; color: #e63946; }
+    .md-content pre { background: #1a1a2e; border-radius: 8px; padding: 16px; overflow-x: auto; margin: 0 0 16px; }
+    .md-content pre code { background: none; color: #ccd6f6; padding: 0; }
+    .md-content blockquote { border-left: 4px solid #4361ee; background: #f8f9ff; padding: 12px 16px; margin: 0 0 16px; border-radius: 0 8px 8px 0; color: #555; }
+    .md-content table { width: 100%; border-collapse: collapse; margin: 0 0 16px; font-size: 14px; }
+    .md-content th { background: #f0f2f5; padding: 10px 14px; text-align: left; font-weight: 600; border: 1px solid #e0e0e0; }
+    .md-content td { padding: 9px 14px; border: 1px solid #e0e0e0; }
+    .md-content tr:nth-child(even) td { background: #fafafa; }
+    .md-content a { color: #4361ee; text-decoration: none; }
+    .md-content a:hover { text-decoration: underline; }
+    .md-content strong { font-weight: 700; }
+    .md-content hr { border: none; border-top: 2px solid #f0f2f5; margin: 24px 0; }
+
+    .edit-link { font-size: 12px; color: #4361ee; text-decoration: none; }
+    .edit-link:hover { text-decoration: underline; }
+    .last-updated { font-size: 12px; color: #aaa; }
+
     /* ── COMING SOON ── */
     #email-section, #docs-section { display: none; }
-    .coming-soon {
-      background: white;
-      border-radius: 12px;
-      padding: 60px 40px;
-      text-align: center;
-      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
-    }
+    .coming-soon { background: white; border-radius: 12px; padding: 60px 40px; text-align: center; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
     .coming-soon .cs-icon { font-size: 64px; margin-bottom: 16px; }
     .coming-soon h2 { font-size: 22px; font-weight: 700; color: #1a1a2e; margin-bottom: 8px; }
     .coming-soon p { color: #666; font-size: 15px; }
 
-    /* ── LOADING / STATUS ── */
-    .loading-bar {
-      background: #4361ee;
-      height: 3px;
-      position: fixed;
-      top: 0; left: 0;
-      width: 0;
-      transition: width 0.3s;
-      z-index: 999;
-    }
-    .status-chip {
-      background: rgba(255,255,255,0.1);
-      border: 1px solid rgba(255,255,255,0.2);
-      border-radius: 20px;
-      padding: 4px 12px;
-      font-size: 12px;
-      color: #ccd6f6;
-    }
-    .logout-btn {
-      background: transparent;
-      border: 1px solid rgba(255,255,255,0.3);
-      color: #8892b0;
-      border-radius: 6px;
-      padding: 5px 12px;
-      font-size: 12px;
-      cursor: pointer;
-    }
-    .logout-btn:hover { color: white; border-color: white; }
-
-    @media (max-width: 700px) {
-      .cal-sidebar { display: none; }
-      .main-content { padding: 12px; }
-    }
+    @media (max-width: 700px) { .cal-sidebar, .notes-sidebar { display: none; } .main-content { padding: 12px; } }
   </style>
 </head>
 <body>
-
-<!-- Loading bar -->
 <div class="loading-bar" id="loading-bar"></div>
 
-<!-- ── AUTH SCREEN ── -->
+<!-- AUTH -->
 <div id="auth-screen">
   <div class="auth-card">
     <div class="logo">🏠</div>
@@ -255,11 +137,11 @@
   </div>
 </div>
 
-<!-- ── MAIN APP ── -->
+<!-- APP -->
 <div id="app">
   <div class="topbar">
     <div class="topbar-left">
-      <span class="topbar-logo">🏠</span>
+      <span style="font-size:22px">🏠</span>
       <h1>Papu Hub</h1>
     </div>
     <div class="topbar-right">
@@ -269,55 +151,67 @@
   </div>
 
   <div class="tab-bar">
-    <div class="tab active" onclick="showTab('calendar')" id="tab-calendar">
-      <span class="tab-icon">📅</span>Calendar
-    </div>
-    <div class="tab" onclick="showTab('email')" id="tab-email">
-      <span class="tab-icon">📧</span>Email
-    </div>
-    <div class="tab" onclick="showTab('docs')" id="tab-docs">
-      <span class="tab-icon">📄</span>Docs
-    </div>
+    <div class="tab active" onclick="showTab('calendar')" id="tab-calendar">📅 Calendar</div>
+    <div class="tab" onclick="showTab('notes')" id="tab-notes">🧠 Brain</div>
+    <div class="tab" onclick="showTab('email')" id="tab-email">📧 Email</div>
+    <div class="tab" onclick="showTab('docs')" id="tab-docs">📄 Docs</div>
   </div>
 
   <div class="main-content">
 
-    <!-- ── CALENDAR ── -->
+    <!-- CALENDAR -->
     <div id="calendar-section">
       <div class="controls-bar">
         <label>📦 Backup snapshot:</label>
-        <select id="commit-select" onchange="loadCommit()">
-          <option>Loading commits...</option>
-        </select>
+        <select id="commit-select" onchange="loadCommit()"><option>Loading...</option></select>
         <button class="btn btn-ghost btn-sm" onclick="loadLatest()">⟳ Latest</button>
       </div>
-
       <div class="calendar-layout">
         <div class="cal-sidebar">
           <h3>Calendars</h3>
           <div id="cal-toggles"></div>
         </div>
-        <div class="cal-main">
-          <div id="fc-calendar"></div>
+        <div class="cal-main"><div id="fc-calendar"></div></div>
+      </div>
+    </div>
+
+    <!-- NOTES / BRAIN -->
+    <div id="notes-section">
+      <div class="notes-layout">
+        <div class="notes-sidebar">
+          <h3>Files</h3>
+          <div id="file-tree"></div>
+        </div>
+        <div class="notes-main">
+          <div class="notes-header">
+            <h2 id="notes-title">Select a file</h2>
+            <div class="notes-header-right">
+              <span class="last-updated" id="notes-meta"></span>
+              <a id="edit-link" class="edit-link" href="#" target="_blank">✏️ Edit on GitHub</a>
+            </div>
+          </div>
+          <div class="notes-body">
+            <div id="notes-content" class="notes-placeholder">← Choose a file to read</div>
+          </div>
         </div>
       </div>
     </div>
 
-    <!-- ── EMAIL (coming soon) ── -->
+    <!-- EMAIL -->
     <div id="email-section">
       <div class="coming-soon">
         <div class="cs-icon">📧</div>
         <h2>Email Backups</h2>
-        <p>Email backup and viewer coming soon. Once set up, you'll be able to browse backed-up emails right here.</p>
+        <p>Coming soon.</p>
       </div>
     </div>
 
-    <!-- ── DOCS (coming soon) ── -->
+    <!-- DOCS -->
     <div id="docs-section">
       <div class="coming-soon">
         <div class="cs-icon">📄</div>
         <h2>Document Backups</h2>
-        <p>Document backup and viewer coming soon. Google Docs, notes, and more.</p>
+        <p>Coming soon.</p>
       </div>
     </div>
 
@@ -325,10 +219,10 @@
 </div>
 
 <script>
-const REPO_BACKUP = 'jpapu/CalBackup';
+const REPO_CAL   = 'jpapu/CalBackup';
+const REPO_BRAIN = 'jpapu/papu-brain';
 const API = 'https://api.github.com';
 
-// Calendar metadata: UUID prefix → display info
 const CALENDARS = {
   '96033811': { name: 'Joey',     color: '#4fc3f7' },
   '18a420d4': { name: 'Carolina', color: '#ce93d8' },
@@ -342,21 +236,33 @@ const CALENDARS = {
   'd230e701': { name: 'Reminders',color: '#bdbdbd' },
 };
 
+// File display config
+const FILE_META = {
+  'MEMORY.md':   { icon: '🧠', label: 'Memory' },
+  'USER.md':     { icon: '👤', label: 'About Joey' },
+  'SOUL.md':     { icon: '✨', label: 'Soul' },
+  'AGENTS.md':   { icon: '🤖', label: 'Agents' },
+  'TOOLS.md':    { icon: '🔧', label: 'Tools' },
+  'IDENTITY.md': { icon: '🪪', label: 'Identity' },
+  'HEARTBEAT.md':{ icon: '💓', label: 'Heartbeat' },
+};
+
 let PAT = '';
 let calendar = null;
 let mutedCals = new Set();
 let allEvents = [];
+let brainFiles = [];
 
-// ── AUTH ──────────────────────────────────────────────
+// ── AUTH ──
 async function authenticate() {
   const pat = document.getElementById('pat-input').value.trim();
   if (!pat) return;
   setLoading(true);
   try {
-    const res = await fetch(`${API}/repos/${REPO_BACKUP}/commits?per_page=1`, {
+    const res = await fetch(`${API}/repos/${REPO_CAL}/commits?per_page=1`, {
       headers: { Authorization: `token ${pat}` }
     });
-    if (!res.ok) throw new Error('Auth failed');
+    if (!res.ok) throw new Error();
     PAT = pat;
     localStorage.setItem('papu_pat', pat);
     showApp();
@@ -366,31 +272,18 @@ async function authenticate() {
   setLoading(false);
 }
 
-function logout() {
-  localStorage.removeItem('papu_pat');
-  location.reload();
-}
+function logout() { localStorage.removeItem('papu_pat'); location.reload(); }
 
-// ── INIT ──────────────────────────────────────────────
 window.addEventListener('load', async () => {
   const saved = localStorage.getItem('papu_pat');
   if (saved) {
     PAT = saved;
-    const ok = await verifyPat();
-    if (ok) { showApp(); return; }
+    const res = await fetch(`${API}/repos/${REPO_CAL}/commits?per_page=1`, { headers: { Authorization: `token ${PAT}` } });
+    if (res.ok) { showApp(); return; }
     localStorage.removeItem('papu_pat');
   }
   document.getElementById('auth-screen').style.display = 'flex';
 });
-
-async function verifyPat() {
-  try {
-    const res = await fetch(`${API}/repos/${REPO_BACKUP}/commits?per_page=1`, {
-      headers: { Authorization: `token ${PAT}` }
-    });
-    return res.ok;
-  } catch { return false; }
-}
 
 async function showApp() {
   document.getElementById('auth-screen').style.display = 'none';
@@ -399,32 +292,28 @@ async function showApp() {
   await loadCommits();
 }
 
-// ── TABS ──────────────────────────────────────────────
+// ── TABS ──
 function showTab(name) {
-  ['calendar','email','docs'].forEach(t => {
+  ['calendar','notes','email','docs'].forEach(t => {
     document.getElementById(`${t}-section`).style.display = t === name ? 'block' : 'none';
     document.getElementById(`tab-${t}`).classList.toggle('active', t === name);
   });
+  if (name === 'notes' && brainFiles.length === 0) loadBrain();
 }
 
-// ── CALENDAR INIT ─────────────────────────────────────
+// ── CALENDAR ──
 function initCalendar() {
-  const el = document.getElementById('fc-calendar');
-  calendar = new FullCalendar.Calendar(el, {
+  calendar = new FullCalendar.Calendar(document.getElementById('fc-calendar'), {
     initialView: 'dayGridMonth',
-    headerToolbar: {
-      left: 'prev,next today',
-      center: 'title',
-      right: 'dayGridMonth,timeGridWeek,listWeek'
-    },
+    headerToolbar: { left: 'prev,next today', center: 'title', right: 'dayGridMonth,timeGridWeek,listWeek' },
     height: 'auto',
-    eventClick: function(info) {
+    eventClick(info) {
       const e = info.event;
-      const start = e.start ? e.start.toLocaleString() : '';
-      const end = e.end ? e.end.toLocaleString() : '';
+      const start = e.start?.toLocaleString() || '';
+      const end = e.end?.toLocaleString() || '';
       const desc = e.extendedProps.description || '';
       const loc = e.extendedProps.location || '';
-      let msg = `📅 ${e.title}\n⏰ ${start}${end ? ' → ' + end : ''}`;
+      let msg = `📅 ${e.title}\n⏰ ${start}${end ? ' → '+end : ''}`;
       if (loc) msg += `\n📍 ${loc}`;
       if (desc) msg += `\n📝 ${desc}`;
       alert(msg);
@@ -434,195 +323,206 @@ function initCalendar() {
   buildToggles();
 }
 
-// ── SIDEBAR TOGGLES ───────────────────────────────────
 function buildToggles() {
-  const container = document.getElementById('cal-toggles');
-  container.innerHTML = '';
+  const c = document.getElementById('cal-toggles');
+  c.innerHTML = '';
   Object.entries(CALENDARS).forEach(([prefix, info]) => {
-    const div = document.createElement('div');
-    div.className = 'cal-toggle';
-    div.id = `toggle-${prefix}`;
-    div.innerHTML = `
-      <div class="cal-dot" style="background:${info.color}"></div>
-      <span class="cal-name">${info.name}</span>
-    `;
-    div.addEventListener('click', () => toggleCal(prefix, info.color));
-    container.appendChild(div);
+    const d = document.createElement('div');
+    d.className = 'cal-toggle';
+    d.id = `toggle-${prefix}`;
+    d.innerHTML = `<div class="cal-dot" style="background:${info.color}"></div><span class="cal-name">${info.name}</span>`;
+    d.addEventListener('click', () => {
+      mutedCals.has(prefix) ? mutedCals.delete(prefix) : mutedCals.add(prefix);
+      d.classList.toggle('muted', mutedCals.has(prefix));
+      renderEvents();
+    });
+    c.appendChild(d);
   });
 }
 
-function toggleCal(prefix, color) {
-  const el = document.getElementById(`toggle-${prefix}`);
-  if (mutedCals.has(prefix)) {
-    mutedCals.delete(prefix);
-    el.classList.remove('muted');
-  } else {
-    mutedCals.add(prefix);
-    el.classList.add('muted');
-  }
-  renderEvents();
-}
-
-// ── COMMITS ───────────────────────────────────────────
 let commits = [];
-
 async function loadCommits() {
   setLoading(true);
-  try {
-    const res = await fetch(`${API}/repos/${REPO_BACKUP}/commits?per_page=50`, {
-      headers: { Authorization: `token ${PAT}` }
-    });
-    commits = await res.json();
-    const sel = document.getElementById('commit-select');
-    sel.innerHTML = commits.map((c, i) => {
-      const date = new Date(c.commit.author.date).toLocaleString();
-      const msg = c.commit.message.substring(0, 60);
-      return `<option value="${c.sha}">${i === 0 ? '⭐ Latest — ' : ''}${date} — ${msg}</option>`;
-    }).join('');
-    await loadCommit();
-  } catch(e) {
-    console.error(e);
-    setStatus('Error loading commits');
-  }
+  const res = await fetch(`${API}/repos/${REPO_CAL}/commits?per_page=50`, { headers: { Authorization: `token ${PAT}` } });
+  commits = await res.json();
+  const sel = document.getElementById('commit-select');
+  sel.innerHTML = commits.map((c,i) => {
+    const date = new Date(c.commit.author.date).toLocaleString();
+    const msg = c.commit.message.substring(0,60);
+    return `<option value="${c.sha}">${i===0?'⭐ Latest — ':''}${date} — ${msg}</option>`;
+  }).join('');
+  await loadCommit();
   setLoading(false);
 }
 
-async function loadLatest() {
-  document.getElementById('commit-select').selectedIndex = 0;
-  await loadCommit();
-}
+async function loadLatest() { document.getElementById('commit-select').selectedIndex = 0; await loadCommit(); }
 
 async function loadCommit() {
   const sha = document.getElementById('commit-select').value;
-  if (!sha || sha === 'Loading commits...') return;
-  setLoading(true);
-  setStatus('Loading...');
-  try {
-    // Get the tree for this commit
-    const commitRes = await fetch(`${API}/repos/${REPO_BACKUP}/commits/${sha}`, {
-      headers: { Authorization: `token ${PAT}` }
-    });
-    const commitData = await commitRes.json();
-    const treeSha = commitData.commit.tree.sha;
-
-    const treeRes = await fetch(`${API}/repos/${REPO_BACKUP}/git/trees/${treeSha}?recursive=1`, {
-      headers: { Authorization: `token ${PAT}` }
-    });
-    const treeData = await treeRes.json();
-
-    // Filter to .ics files in calendars/
-    const icsFiles = (treeData.tree || []).filter(f =>
-      f.path.startsWith('calendars/') && f.path.endsWith('.ics') && f.type === 'blob'
-    );
-
-    setStatus(`Fetching ${icsFiles.length} events...`);
-
-    // Fetch all blobs in parallel (batched to avoid rate limits)
-    const BATCH = 20;
-    let parsed = [];
-    for (let i = 0; i < icsFiles.length; i += BATCH) {
-      const batch = icsFiles.slice(i, i + BATCH);
-      const results = await Promise.all(batch.map(f => fetchBlob(f)));
-      parsed = parsed.concat(results.flat());
-    }
-
-    allEvents = parsed;
-    renderEvents();
-    setStatus(`✓ ${allEvents.length} events loaded`);
-  } catch(e) {
-    console.error(e);
-    setStatus('Error loading events');
+  if (!sha || sha === 'Loading...') return;
+  setLoading(true); setStatus('Loading...');
+  const commitRes = await fetch(`${API}/repos/${REPO_CAL}/commits/${sha}`, { headers: { Authorization: `token ${PAT}` } });
+  const commitData = await commitRes.json();
+  const treeRes = await fetch(`${API}/repos/${REPO_CAL}/git/trees/${commitData.commit.tree.sha}?recursive=1`, { headers: { Authorization: `token ${PAT}` } });
+  const treeData = await treeRes.json();
+  const icsFiles = (treeData.tree||[]).filter(f => f.path.startsWith('calendars/') && f.path.endsWith('.ics'));
+  setStatus(`Fetching ${icsFiles.length} events...`);
+  let parsed = [];
+  const BATCH = 20;
+  for (let i = 0; i < icsFiles.length; i += BATCH) {
+    const results = await Promise.all(icsFiles.slice(i,i+BATCH).map(fetchBlob));
+    parsed = parsed.concat(results.flat());
   }
+  allEvents = parsed;
+  renderEvents();
+  setStatus(`✓ ${allEvents.length} events loaded`);
   setLoading(false);
 }
 
 async function fetchBlob(file) {
   try {
-    const res = await fetch(`${API}/repos/${REPO_BACKUP}/git/blobs/${file.sha}`, {
-      headers: { Authorization: `token ${PAT}`, Accept: 'application/vnd.github.v3+json' }
-    });
+    const res = await fetch(`${API}/repos/${REPO_CAL}/git/blobs/${file.sha}`, { headers: { Authorization: `token ${PAT}` } });
     const data = await res.json();
-    const content = atob(data.content.replace(/\n/g, ''));
-    return parseICS(content, file.path);
+    return parseICS(atob(data.content.replace(/\n/g,'')), file.path);
   } catch { return []; }
 }
 
-// ── ICS PARSING ───────────────────────────────────────
 function getCalInfo(path) {
-  const parts = path.split('/');
-  const uuid = parts[1].toLowerCase().substring(0, 8);
-  return CALENDARS[uuid] || { name: parts[1].substring(0, 8), color: '#9e9e9e', prefix: uuid };
+  const uuid = path.split('/')[1].toLowerCase().substring(0,8);
+  return { ...(CALENDARS[uuid] || { name: uuid, color: '#9e9e9e' }), prefix: uuid };
 }
 
 function parseICS(content, path) {
   const cal = getCalInfo(path);
-  const uuidPrefix = path.split('/')[1].toLowerCase().substring(0, 8);
   const events = [];
-
   try {
-    const jcal = ICAL.parse(content);
-    const comp = new ICAL.Component(jcal);
-    const vevents = comp.getAllSubcomponents('vevent');
-
-    vevents.forEach(vevent => {
+    const comp = new ICAL.Component(ICAL.parse(content));
+    comp.getAllSubcomponents('vevent').forEach(vevent => {
       try {
         const ev = new ICAL.Event(vevent);
         const start = ev.startDate;
-        const end = ev.endDate;
-
         events.push({
-          id: ev.uid,
-          title: ev.summary || '(no title)',
+          id: ev.uid, title: ev.summary||'(no title)',
           start: start.toJSDate(),
-          end: end ? end.toJSDate() : undefined,
+          end: ev.endDate?.toJSDate(),
           allDay: start.isDate,
-          backgroundColor: cal.color,
-          borderColor: cal.color,
+          backgroundColor: cal.color, borderColor: cal.color,
           textColor: isLight(cal.color) ? '#333' : '#fff',
-          extendedProps: {
-            description: ev.description || '',
-            location: ev.location || '',
-            calendar: cal.name,
-            calPrefix: uuidPrefix,
-          }
+          extendedProps: { description: ev.description||'', location: ev.location||'', calendar: cal.name, calPrefix: cal.prefix }
         });
       } catch {}
     });
   } catch {}
-
   return events;
 }
 
 function isLight(hex) {
-  const r = parseInt(hex.slice(1,3),16);
-  const g = parseInt(hex.slice(3,5),16);
-  const b = parseInt(hex.slice(5,7),16);
-  return (r * 299 + g * 587 + b * 114) / 1000 > 160;
+  const r=parseInt(hex.slice(1,3),16), g=parseInt(hex.slice(3,5),16), b=parseInt(hex.slice(5,7),16);
+  return (r*299+g*587+b*114)/1000 > 160;
 }
 
-// ── RENDER ────────────────────────────────────────────
 function renderEvents() {
   if (!calendar) return;
   calendar.removeAllEvents();
-  const visible = allEvents.filter(e => !mutedCals.has(e.extendedProps.calPrefix));
-  calendar.addEventSource(visible);
+  calendar.addEventSource(allEvents.filter(e => !mutedCals.has(e.extendedProps.calPrefix)));
 }
 
-// ── UI HELPERS ────────────────────────────────────────
+// ── BRAIN / NOTES ──
+async function loadBrain() {
+  setLoading(true);
+  setStatus('Loading brain...');
+  try {
+    const res = await fetch(`${API}/repos/${REPO_BRAIN}/git/trees/main?recursive=1`, { headers: { Authorization: `token ${PAT}` } });
+    const data = await res.json();
+    brainFiles = (data.tree||[]).filter(f => f.type === 'blob' && f.path.endsWith('.md'));
+    renderFileTree();
+    setStatus('✓ Ready');
+  } catch(e) {
+    setStatus('Error loading brain');
+  }
+  setLoading(false);
+}
+
+function renderFileTree() {
+  const container = document.getElementById('file-tree');
+  container.innerHTML = '';
+
+  // Top-level files
+  const topFiles = brainFiles.filter(f => !f.path.includes('/'));
+  // Memory folder
+  const memFiles = brainFiles.filter(f => f.path.startsWith('memory/'));
+
+  if (topFiles.length) {
+    const g = document.createElement('div');
+    g.className = 'file-group';
+    g.innerHTML = '<div class="file-group-title">Core Files</div>';
+    topFiles.forEach(f => g.appendChild(makeFileItem(f)));
+    container.appendChild(g);
+  }
+
+  if (memFiles.length) {
+    const g = document.createElement('div');
+    g.className = 'file-group';
+    g.innerHTML = '<div class="file-group-title">Daily Notes</div>';
+    // Sort memory files newest first
+    [...memFiles].sort((a,b) => b.path.localeCompare(a.path)).forEach(f => g.appendChild(makeFileItem(f)));
+    container.appendChild(g);
+  }
+}
+
+function makeFileItem(file) {
+  const meta = FILE_META[file.path] || {};
+  const icon = meta.icon || (file.path.startsWith('memory/') ? '📓' : '📄');
+  const label = meta.label || file.path.replace('memory/','').replace('.md','');
+  const div = document.createElement('div');
+  div.className = 'file-item';
+  div.id = `file-${btoa(file.path)}`;
+  div.innerHTML = `<span class="file-icon">${icon}</span>${label}`;
+  div.addEventListener('click', () => loadFile(file));
+  return div;
+}
+
+async function loadFile(file) {
+  // Deselect all
+  document.querySelectorAll('.file-item').forEach(el => el.classList.remove('active'));
+  const id = `file-${btoa(file.path)}`;
+  document.getElementById(id)?.classList.add('active');
+
+  setLoading(true);
+  document.getElementById('notes-title').textContent = file.path;
+  document.getElementById('notes-content').innerHTML = '<div class="notes-placeholder">Loading...</div>';
+
+  try {
+    const res = await fetch(`${API}/repos/${REPO_BRAIN}/contents/${file.path}`, { headers: { Authorization: `token ${PAT}` } });
+    const data = await res.json();
+    const content = atob(data.content.replace(/\n/g,''));
+    const html = marked.parse(content);
+    document.getElementById('notes-content').innerHTML = `<div class="md-content">${html}</div>`;
+
+    // Update meta + edit link
+    const commitRes = await fetch(`${API}/repos/${REPO_BRAIN}/commits?path=${file.path}&per_page=1`, { headers: { Authorization: `token ${PAT}` } });
+    const commits = await commitRes.json();
+    if (commits.length) {
+      const d = new Date(commits[0].commit.author.date);
+      document.getElementById('notes-meta').textContent = `Updated ${d.toLocaleDateString()}`;
+    }
+    document.getElementById('edit-link').href = `https://github.com/${REPO_BRAIN}/edit/main/${file.path}`;
+  } catch {
+    document.getElementById('notes-content').innerHTML = '<div class="notes-placeholder">Error loading file.</div>';
+  }
+  setLoading(false);
+}
+
+// ── HELPERS ──
 function setLoading(on) {
   const bar = document.getElementById('loading-bar');
   bar.style.width = on ? '70%' : '100%';
   if (!on) setTimeout(() => bar.style.width = '0', 400);
 }
+function setStatus(msg) { document.getElementById('status-chip').textContent = msg; }
 
-function setStatus(msg) {
-  document.getElementById('status-chip').textContent = msg;
-}
-
-// Enter key on PAT input
 document.addEventListener('DOMContentLoaded', () => {
-  const input = document.getElementById('pat-input');
-  if (input) input.addEventListener('keyup', e => { if (e.key === 'Enter') authenticate(); });
+  document.getElementById('pat-input')?.addEventListener('keyup', e => { if (e.key==='Enter') authenticate(); });
 });
 </script>
 </body>
